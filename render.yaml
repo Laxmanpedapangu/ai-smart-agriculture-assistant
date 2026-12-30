@@ -1,0 +1,39 @@
+# Render Blueprint for AgriSathi Backend (FastAPI) + Managed PostgreSQL
+# Docs: https://docs.render.com/blueprint-spec
+# NOTE: Runs from repo root (`.`) so both `backend.*` and `ml.*` imports resolve cleanly.
+
+databases:
+  - name: agrisathi-db
+    databaseName: agrisathi
+    user: agrisathi
+    plan: free
+
+services:
+  - type: web
+    name: agrisathi-api
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r backend/requirements-deploy.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agrisathi-db
+          property: connectionString
+      # Update this after Vercel gives you your frontend URL (comma-separated if multiple)
+      - key: CORS_ORIGINS
+        value: http://localhost:5173
+      # Optional: add one LLM key in Render Dashboard -> Environment
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: MARKET_API_KEY
+        sync: false
